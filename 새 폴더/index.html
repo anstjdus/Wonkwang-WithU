@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wonkwang WithU</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Animation Utilities */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes bounce-custom { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.33); }
+            80%, 100% { opacity: 0; }
+        }
+        @keyframes pulse-dot {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1); }
+            100% { transform: scale(0.8); }
+        }
+        
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        .animate-slide-up { animation: slideUp 0.5s ease-out; }
+        .animate-bounce-custom { animation: bounce-custom 2s infinite; }
+        .pin-ring {
+            position: absolute;
+            height: 3rem;
+            width: 3rem;
+            border-radius: 50%;
+            background-color: rgba(239, 68, 68, 0.4); /* red-500 with opacity */
+            animation: pulse-ring 1.25s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        .pin-dot {
+            animation: pulse-dot 1.25s cubic-bezier(0.455, 0.03, 0.515, 0.955) -0.4s infinite;
+        }
+        
+        /* Video Container Aspect Ratio */
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+            height: 0;
+            overflow: hidden;
+            border-radius: 1.5rem;
+            background-color: #111827; /* Dark background for video */
+        }
+        .video-container video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 1.5rem;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body class="bg-gray-200 flex justify-center items-center min-h-screen py-5 sm:py-10">
+
+<div id="root"></div>
+
+<script type="text/babel">
+
+    // --- Icons ---
+    const Icons = {
+        MessageCircle: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>,
+        MapPin: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>,
+        Calendar: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>,
+        User: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        Home: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+        ChevronRight: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>,
+        Globe: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+        Send: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>,
+        CheckCircle: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+        Clock: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+        Star: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+        Bell: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>,
+        X: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 18 18"/></svg>,
+        Phone: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>,
+        Coffee: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>,
+        ExternalLink: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>,
+        Book: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
+        Volume2: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>,
+        Play: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>,
+    };
+
+    // --- Mock Data & Constants ---
+    const LANGUAGES = [
+        { code: 'en', label: 'English', flag: '🇺🇸' },
+        { code: 'ko', label: '한국어', flag: '🇰🇷' },
+        { code: 'cn', label: '中文', flag: '🇨🇳' },
+        { code: 'vn', label: 'Tiếng Việt', flag: '🇻🇳' },
+        { code: 'jp', label: '日本語', flag: '🇯🇵' },
+        { code: 'np', label: 'नेपाली', flag: '🇳🇵' }, // Nepal
+        { code: 'mn', label: 'Монгол', flag: '🇲🇳' }, // Mongolia
+        { code: 'hi', label: 'हिन्दी', flag: '🇮🇳' }, // Hindi (India)
+        { code: 'ms', label: 'Bahasa Melayu', flag: '🇲🇾' }, // Malaysia
+    ];
+
+    const TRANSLATIONS = {
+        en: {
+            welcome: "Hello, We are WithU",
+            subtitle: "Professional counseling support for international students.",
+            ai_promo: "Tell me your worries based on AI",
+            start_chat: "Start AI Chat",
+            programs: "Programs",
+            booking: "Booking",
+            map: "Location",
+            profile: "My Page",
+            tab_home: "Home",
+            tab_chat: "AI Chat",
+            tab_prog: "Programs",
+            tab_map: "Location",
+            tab_my: "My",
+            tab_tips: "Tips",
+            chat_placeholder: "I feel lonely these days...",
+            chat_intro: "Hi! I'm WithU Bot. Tell me how you're feeling or what's troubling you. (e.g., 'I feel lonely', 'Exam stress')",
+            rec_title: "Recommended for you",
+            book_now: "Book Now",
+            location_title: "Counseling Center",
+            location_desc: "Student Support Bldg 2F",
+            my_appointments: "My Appointments",
+            no_appointments: "No upcoming appointments.",
+            review_prompt: "How was your counseling?",
+            wk_care: "WK CARE Platform",
+            wk_care_desc: "Integrated psychological support system",
+            notification_title: "Booking Confirmed",
+            notification_body: "Your counseling session has been successfully booked.",
+            office_hours: "Mon-Fri 09:00 - 17:20",
+            lunch_time: "Lunch Break 12:00 - 13:00",
+            contact_us: "Contact Us",
+            select_date: "Select Date",
+            select_time: "Select Time",
+            korean_tips_title: "Korean for Counseling",
+            korean_tips_subtitle: "Useful expressions for your visit",
+            video_title: "Welcome to Wonkwang University",
+        },
+        ko: {
+            welcome: "안녕하세요, WithU입니다",
+            subtitle: "유학생을 위한 전문 심리 상담 지원",
+            ai_promo: "AI 기반으로 고민을 이야기해보세요",
+            start_chat: "AI 상담 시작",
+            programs: "상담 프로그램",
+            booking: "예약하기",
+            map: "오시는 길",
+            profile: "마이페이지",
+            tab_home: "홈",
+            tab_chat: "AI 채팅",
+            tab_prog: "프로그램",
+            tab_map: "지도",
+            tab_my: "MY",
+            tab_tips: "한국어팁",
+            chat_placeholder: "요즘 너무 외로워요...",
+            chat_intro: "안녕하세요! WithU 봇입니다. 현재 기분이나 고민을 말씀해주세요. (예: '너무 외로워요', '시험 스트레스')",
+            rec_title: "당신을 위한 추천",
+            book_now: "예약하기",
+            location_title: "학생상담센터",
+            location_desc: "학생지원관 2층",
+            my_appointments: "나의 예약 내역",
+            no_appointments: "예정된 상담이 없습니다.",
+            review_prompt: "상담은 어떠셨나요?",
+            wk_care: "WK CARE 플랫폼",
+            wk_care_desc: "통합 심리 지원 시스템",
+            notification_title: "예약 확정",
+            notification_body: "상담 예약이 성공적으로 완료되었습니다.",
+            office_hours: "월-금 09:00 - 17:20",
+            lunch_time: "점심시간 12:00 - 13:00",
+            contact_us: "문의 전화",
+            select_date: "날짜 선택",
+            select_time: "시간 선택",
+            korean_tips_title: "상담용 한국어",
+            korean_tips_subtitle: "상담 시 유용한 표현",
+            video_title: "원광대학교에 오신 것을 환영합니다",
+        },
+        cn: {
+            welcome: "你好, 我们是 WithU",
+            subtitle: "为留学生提供的专业心理咨询支持",
+            ai_promo: "通过 AI 倾诉您的烦恼",
+            start_chat: "开始 AI 聊天",
+            programs: "咨询项目",
+            booking: "预约",
+            map: "位置",
+            profile: "我的主页",
+            tab_home: "首页",
+            tab_chat: "AI 聊天",
+            tab_prog: "项目",
+            tab_map: "地图",
+            tab_my: "我的",
+            tab_tips: "韩语提示",
+            chat_placeholder: "最近感觉很孤独...",
+            chat_intro: "你好！我是 WithU 机器人。请告诉我你的感受或烦恼。",
+            rec_title: "为你推荐",
+            book_now: "立即预约",
+            location_title: "咨询中心位置",
+            location_desc: "圆光大学 学生支援馆 2楼",
+            my_appointments: "我的预约",
+            no_appointments: "没有即将到来的预约。",
+            review_prompt: "咨询怎么样？",
+            wk_care: "WK CARE 平台",
+            wk_care_desc: "综合心理支持系统",
+            notification_title: "预约确认",
+            notification_body: "您的咨询预约已成功。",
+            office_hours: "周一至周五 09:00 - 17:20",
+            lunch_time: "午休 12:00 - 13:00",
+            contact_us: "联系我们",
+            select_date: "选择日期",
+            select_time: "选择时间",
+            korean_tips_title: "咨询韩语",
+            korean_tips_subtitle: "访问时有用的表达",
+            video_title: "欢迎来到圆光大学",
+        },
+        vn: {
+            welcome: "Xin chào, WithU",
+            subtitle: "Hỗ trợ tư vấn tâm lý chuyên nghiệp cho du học sinh.",
+            ai_promo: "Chia sẻ lo lắng của bạn với AI",
+            start_chat: "Bắt đầu chat AI",
+            programs: "Chương trình",
+            booking: "Đặt lịch",
+            map: "Vị trí",
+            profile: "Trang cá nhân",
+            tab_home: "Trang chủ",
+            tab_chat: "AI Chat",
+            tab_prog: "Chương trình",
+            tab_map: "Bản đồ",
+            tab_my: "Của tôi",
+            tab_tips: "Mẹo tiếng Hàn",
+            chat_placeholder: "Dạo này tôi thấy cô đơn...",
+            chat_intro: "Xin chào! Tôi là WithU Bot. Hãy cho tôi biết bạn đang cảm thấy thế nào.",
+            rec_title: "Đề xuất cho bạn",
+            book_now: "Đặt ngay",
+            location_title: "Vị trí Trung tâm Tư vấn",
+            location_desc: "Tòa nhà Hội Sinh viên Tầng 2, ĐH Wonkwang",
+            my_appointments: "Lịch hẹn của tôi",
+            no_appointments: "Không có lịch hẹn sắp tới.",
+            review_prompt: "Buổi tư vấn thế nào?",
+            wk_care: "Nền tảng WK CARE",
+            wk_care_desc: "Hệ thống hỗ trợ tâm lý tích hợp",
+            notification_title: "Đã xác nhận",
+            notification_body: "Buổi tư vấn của bạn đã được đặt thành công.",
+            office_hours: "Thứ 2 - Thứ 6 09:00 - 17:20",
+            lunch_time: "Giờ ăn trưa 12:00 - 13:00",
+            contact_us: "Liên hệ",
+            select_date: "Chọn ngày",
+            select_time: "Chọn thời gian",
+            korean_tips_title: "Tiếng Hàn tư vấn",
+            korean_tips_subtitle: "Các câu hữu ích khi đến thăm",
+            video_title: "Chào mừng đến với Đại học Wonkwang",
+        },
+        np: { // Nepali
+            welcome: "नमस्ते, हामी WithU हौं",
+            subtitle: "अन्तर्राष्ट्रिय विद्यार्थीहरूको लागि व्यावसायिक परामर्श सहयोग।",
+            ai_promo: "AI को आधारमा आफ्ना चिन्ताहरू भन्नुहोस्",
+            start_chat: "AI च्याट सुरु गर्नुहोस्",
+            programs: "कार्यक्रमहरू",
+            booking: "बुकिङ",
+            map: "स्थान",
+            profile: "मेरो पृष्ठ",
+            tab_home: "गृह",
+            tab_chat: "AI च्याट",
+            tab_prog: "कार्यक्रम",
+            tab_map: "स्थान",
+            tab_my: "मेरो",
+            tab_tips: "कोरियाली सुझावहरू",
+            book_now: "अहिले बुक गर्नुहोस्",
+            location_title: "परामर्श केन्द्र",
+            location_desc: "विद्यार्थी सहयोग भवन दोस्रो तल्ला",
+            my_appointments: "मेरा भेटघाटहरू",
+            no_appointments: "कुनै आगामी भेटघाट छैन।",
+            wk_care: "WK CARE प्लेटफर्म",
+            wk_care_desc: "एकीकृत मनोवैज्ञानिक सहयोग प्रणाली",
+            office_hours: "सोम-शुक्र 09:00 - 17:20",
+            lunch_time: "खाजा समय 12:00 - 13:00",
+            contact_us: "हामीलाई सम्पर्क गर्नुहोस्",
+            select_date: "मिति छान्नुहोस्",
+            select_time: "समय छान्नुहोस्",
+            korean_tips_title: "परामर्शको लागि कोरियाली",
+            korean_tips_subtitle: "तपाईंको भ्रमणको लागि उपयोगी अभिव्यक्तिहरू",
+            video_title: "Wonkwang विश्वविद्यालयमा स्वागत छ",
+        },
+        mn: { // Mongolian
+            welcome: "Сайн байна уу, Бид WithU",
+            subtitle: "Гадаад оюутнуудад зориулсан мэргэжлийн зөвлөгөө өгөх үйлчилгээ.",
+            ai_promo: "AI-д суурилан санаа зовнилоо хуваалцаарай",
+            start_chat: "AI чат эхлүүлэх",
+            programs: "Хөтөлбөрүүд",
+            booking: "Захиалга",
+            map: "Байршил",
+            profile: "Миний хуудас",
+            tab_home: "Нүүр",
+            tab_chat: "AI Чат",
+            tab_prog: "Хөтөлбөр",
+            tab_map: "Байршил",
+            tab_my: "Миний",
+            tab_tips: "Солонгос хэлний зөвлөмж",
+            book_now: "Одоо захиалах",
+            location_title: "Зөвлөгөө өгөх төв",
+            location_desc: "Оюутны дэмжлэгийн байр 2 давхар",
+            my_appointments: "Миний цаг",
+            no_appointments: "Ирээдүйд товлосон цаг байхгүй байна.",
+            wk_care: "WK CARE Платформ",
+            wk_care_desc: "Сэтгэл зүйн дэмжлэг үзүүлэх нэгдсэн систем",
+            office_hours: "Дав-Баа 09:00 - 17:20",
+            lunch_time: "Өдрийн цай 12:00 - 13:00",
+            contact_us: "Бидэнтэй холбоо барих",
+            select_date: "Огноо сонгох",
+            select_time: "Цаг сонгох",
+            korean_tips_title: "Зөвлөгөө өгөх солонгос хэл",
+            korean_tips_subtitle: "Ашигтай хэллэгүүд",
+            video_title: "Вонкван их сургуульд тавтай морилно уу",
+        },
+        hi: { // Hindi
+            welcome: "नमस्ते, हम WithU हैं",
+            subtitle: "अंतर्राष्ट्रीय छात्रों के लिए पेशेवर परामर्श सहायता।",
+            ai_promo: "AI के आधार पर अपनी चिंताएँ साझा करें",
+            start_chat: "AI चैट शुरू करें",
+            programs: "कार्यक्रम",
+            booking: "बुकिंग",
+            map: "स्थान",
+            profile: "मेरा पेज",
+            tab_home: "होम",
+            tab_chat: "AI चैट",
+            tab_prog: "कार्यक्रम",
+            tab_map: "स्थान",
+            tab_my: "मेरा",
+            tab_tips: "कोरियाई टिप्स",
+            book_now: "अभी बुक करें",
+            location_title: "परामर्श केंद्र",
+            location_desc: "छात्र सहायता भवन दूसरी मंजिल",
+            my_appointments: "मेरी नियुक्तियाँ",
+            no_appointments: "कोई आगामी नियुक्ति नहीं है।",
+            wk_care: "WK CARE प्लेटफॉर्म",
+            wk_care_desc: "एकीकृत मनोवैज्ञानिक सहायता प्रणाली",
+            office_hours: "सोम-शुक्र 09:00 - 17:20",
+            lunch_time: "दोपहर का भोजन 12:00 - 13:00",
+            contact_us: "संपर्क करें",
+            select_date: "तारीख चुनें",
+            select_time: "समय चुनें",
+            korean_tips_title: "परामर्श के लिए कोरियाई",
+            korean_tips_subtitle: "उपयोगी अभिव्यक्तियाँ",
+            video_title: "वोनक्वांग विश्वविद्यालय में आपका स्वागत है",
+        },
+        ms: { // Malay
+            welcome: "Helo, Kami WithU",
+            subtitle: "Sokongan kaunseling profesional untuk pelajar antarabangsa.",
+            ai_promo: "Ceritakan kebimbangan anda berdasarkan AI",
+            start_chat: "Mula Sembang AI",
+            programs: "Program",
+            booking: "Tempahan",
+            map: "Lokasi",
+            profile: "Halaman Saya",
+            tab_home: "Utama",
+            tab_chat: "Sembang AI",
+            tab_prog: "Program",
+            tab_map: "Lokasi",
+            tab_my: "Saya",
+            tab_tips: "Tip Korea",
+            book_now: "Tempah Sekarang",
+            location_title: "Pusat Kaunseling",
+            location_desc: "Bangunan Sokongan Pelajar Tingkat 2",
+            my_appointments: "Temujanji Saya",
+            no_appointments: "Tiada temujanji akan datang.",
+            wk_care: "Platform WK CARE",
+            wk_care_desc: "Sistem sokongan psikologi bersepadu",
+            office_hours: "Isnin-Jumaat 09:00 - 17:20",
+            lunch_time: "Rehat Tengah Hari 12:00 - 13:00",
+            contact_us: "Hubungi Kami",
+            select_date: "Pilih Tarikh",
+            select_time: "Pilih Masa",
+            korean_tips_title: "Bahasa Korea untuk Kaunseling",
+            korean_tips_subtitle: "Ungkapan berguna",
+            video_title: "Selamat Datang ke Universiti Wonkwang",
+        },
+    };
+
+    const KOREAN_TIPS_DATA = [
+        {
+            category: "Greeting & Basics",
+            items: [
+                { kor: "안녕하세요, 상담 예약했어요.", eng: "Hello, I have a counseling appointment.", pron: "An-nyeong-ha-se-yo, sang-dam ye-yak-haess-eo-yo." },
+                { kor: "제 이름은 [Name]입니다.", eng: "My name is [Name].", pron: "Je i-reum-eun [Name] im-ni-da." },
+                { kor: "한국어를 잘 못해요.", eng: "I don't speak Korean well.", pron: "Han-guk-eo-reul jal mot-hae-yo." },
+            ]
+        },
+        {
+            category: "Expressing Feelings",
+            items: [
+                { kor: "요즘 너무 힘들어요.", eng: "I'm having a hard time these days.", pron: "Yo-jeum neo-mu him-deul-eo-yo." },
+                { kor: "성적이 잘 안 나와서 걱정이에요.", eng: "I'm worried because my grades aren't good.", pron: "Seong-jeok-i jal an na-wa-seo geok-jeong-i-e-yo." },
+                { kor: "경제적으로 많이 어려워요.", eng: "I'm having financial difficulties.", pron: "Gyeong-je-jeok-eu-ro man-i eo-ryeo-wo-yo." },
+                { kor: "한국어로 의사소통하는 게 힘들어요.", eng: "It's hard to communicate in Korean.", pron: "Han-guk-eo-ro ui-sa-so-tong-ha-neun ge him-deul-eo-yo." },
+                { kor: "잠을 잘 못 자요.", eng: "I can't sleep well.", pron: "Jam-eul jal mot ja-yo." },
+                { kor: "집에 가고 싶어요.", eng: "I want to go home (homesick).", pron: "Jib-e ga-go sip-eo-yo." },
+                { kor: "친구 관계가 어려워요.", eng: "Friendships are difficult.", pron: "Chin-gu gwan-gye-ga eo-ryeo-wo-yo." },
+            ]
+        },
+        {
+            category: "Questions",
+            items: [
+                { kor: "비밀 보장 되나요?", eng: "Is this confidential?", pron: "Bi-mil bo-jang doe-na-yo?" },
+                { kor: "다음에 또 올 수 있나요?", eng: "Can I come again next time?", pron: "Da-eum-e tto ol su it-na-yo?" },
+            ]
+        }
+    ];
+
+    const PROGRAMS_DATA = [
+        // ... (Keep existing program data)
+        {
+            id: 'individual',
+            title: { en: 'Individual Counseling', ko: '개인 상담', cn: '个人咨询', vn: 'Tư vấn cá nhân', np: 'व्यक्तिगत परामर्श', mn: 'Ганцаарчилсан зөвлөгөө', hi: 'व्यक्तिगत परामर्श', ms: 'Kaunseling Individu' },
+            desc: { 
+                en: '1:1 counseling for school life, career, relationships, and emotional issues.', 
+                ko: '학교생활 적응, 진로, 대인관계 등 다양한 고민을 전문가와 1:1로 해결합니다.', 
+                cn: '针对学校生活适应、职业、人际关系等各种烦恼进行专家一对一咨询。',
+                vn: 'Tư vấn 1:1 với chuyên gia về các vấn đề thích nghi, nghề nghiệp, và quan hệ.' 
+            },
+            icon: '👤',
+            color: 'bg-blue-100 text-blue-600',
+            tags: ['stress', 'family', 'relationship'],
+        },
+        {
+            id: 'group',
+            title: { en: 'Group Counseling', ko: '집단 심리 프로그램', cn: '团体心理项目', vn: 'Chương trình tâm lý nhóm', np: 'सामूहिक परामर्श', mn: 'Бүлгийн зөвлөгөө', hi: 'समूह परामर्श', ms: 'Kaunseling Kelompok' },
+            desc: { 
+                en: 'Healing groups (Tarot, Art, Cinema) and self-growth programs.', 
+                ko: '스트레스 관리, 자아성장 및 힐링(타로, 영화, 미술) 체험 프로그램입니다.', 
+                cn: '压力管理、自我成长及治愈（塔罗、电影、美术）体验项目。',
+                vn: 'Chương trình quản lý căng thẳng, phát triển bản thân và chữa lành (Tarot, Nghệ thuật).' 
+            },
+            icon: '🎨',
+            color: 'bg-green-100 text-green-600',
+            tags: ['healing', 'tarot', 'art'],
+        },
+        {
+            id: 'relaxation',
+            title: { en: 'Relaxation Room', ko: '심리 안정실', cn: '心理安定室', vn: 'Phòng thư giãn', np: 'विश्राम कक्ष', mn: 'Амралтын өрөө', hi: 'विश्राम कक्ष', ms: 'Bilik Rehat' },
+            desc: { 
+                en: 'A quiet place to relax. Meditation, music, or simple rest.', 
+                ko: '조용한 공간에서 명상, 음악 감상, 휴식을 취할 수 있는 힐링 공간입니다.', 
+                cn: '在安静的空间进行冥想、听音乐、休息的治愈空间。',
+                vn: 'Một nơi yên tĩnh để thư giãn, thiền, nghe nhạc hoặc nghỉ ngơi.' 
+            },
+            icon: '☕',
+            color: 'bg-indigo-100 text-indigo-600',
+            tags: ['rest', 'meditation', 'music'],
+        },
+        {
+            id: 'test',
+            title: { en: 'Psychological Test', ko: '심리 검사', cn: '心理测试', vn: 'Kiểm tra tâm lý', np: 'मनोवैज्ञानिक परीक्षण', mn: 'Сэтгэл зүйн сорил', hi: 'मनोवैज्ञानिक परीक्षण', ms: 'Ujian Psikologi' },
+            desc: { 
+                en: 'Standardized tests like MBTI, Holland, and Stress levels.', 
+                ko: 'MBTI, 적성검사(Holland), 스트레스 검사 등 객관적인 심리 검사를 제공합니다.', 
+                cn: '提供MBTI、适性检查(Holland)、压力检查等客观心理测试。',
+                vn: 'Cung cấp các bài kiểm tra tâm lý khách quan như MBTI, Holland, mức độ căng thẳng.' 
+            },
+            icon: '📝',
+            color: 'bg-purple-100 text-purple-600',
+            tags: ['MBTI', 'Holland', 'aptitude'],
+        },
+        {
+            id: 'outreach',
+            title: { en: 'Outreach Counseling', ko: '찾아가는 상담', cn: '上门咨询', vn: 'Tư vấn tận nơi', np: 'आउटरीच परामर्श', mn: 'Явуулын зөвлөгөө', hi: 'आउटरीच परामर्श', ms: 'Kaunseling Jangkauan' },
+            desc: { 
+                en: 'We visit you on campus! User-centered counseling service.', 
+                ko: '수요자 중심의 상담 서비스를 제공하기 위해 현장으로 직접 찾아갑니다.', 
+                cn: '为了提供以用户为中心的咨询服务，我们将直接前往现场。',
+                vn: 'Chúng tôi đến tận nơi để cung cấp dịch vụ tư vấn lấy người dùng làm trung tâm.' 
+            },
+            icon: '👣',
+            color: 'bg-yellow-100 text-yellow-600',
+            tags: ['campus', 'visit'],
+        },
+    ];
+
+    // --- Sub Components ---
+
+    function NavButton({ active, onClick, icon, label }) {
+        return (
+            <button 
+                onClick={onClick} 
+                className={`flex flex-col items-center gap-1 transition-all w-16 ${active ? 'text-orange-500 font-bold scale-110' : 'text-gray-400 font-medium'}`}
+            >
+                <div className={`transition-all ${active ? 'transform -translate-y-1' : ''}`}>
+                    {icon}
+                </div>
+                <span className="text-[11px]">{label}</span>
+            </button>
+        );
+    }
+
+    function KoreanTipsScreen({ t }) {
+        const playAudio = (text) => {
+            // Simulation of TTS
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'ko-KR';
+            window.speechSynthesis.speak(msg);
+        };
+
+        return (
+            <div className="p-8 space-y-6 animate-fade-in bg-gray-50 min-h-full">
+                <div className="mb-6">
+                    <h2 className="text-2xl font-bold text-gray-800">{t('korean_tips_title')}</h2>
+                    <p className="text-sm text-gray-500">{t('korean_tips_subtitle')}</p>
+                </div>
+
+                {KOREAN_TIPS_DATA.map((section, idx) => (
+                    <div key={idx} className="space-y-3">
+                        <h3 className="text-md font-bold text-orange-600 uppercase tracking-wider pl-2 border-l-4 border-orange-500">{section.category}</h3>
+                        <div className="space-y-3">
+                            {section.items.map((item, i) => (
+                                <div key={i} className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center hover:shadow-md transition">
+                                    <div>
+                                        <p className="font-bold text-gray-800 text-lg mb-1">{item.kor}</p>
+                                        <p className="text-xs text-gray-400 italic mb-1">{item.pron}</p>
+                                        <p className="text-sm text-gray-600">{item.eng}</p>
+                                    </div>
+                                    <button 
+                                        onClick={() => playAudio(item.kor)}
+                                        className="bg-orange-100 p-3 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition shadow-sm"
+                                    >
+                                        <Icons.Volume2 size={20} />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+                <div className="h-20"></div> 
+            </div>
+        );
+    }
+
+    function HomeScreen({ t, lang, setActiveTab }) {
+        return (
+            <div className="p-8 space-y-8 animate-fade-in">
+                {/* Hero Section */}
+                <div className="space-y-3">
+                    <h2 className="text-3xl font-bold text-gray-800 leading-tight">
+                        {t('welcome')}<br />
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-pink-500">Wonkwang Univ.</span>
+                    </h2>
+                    <p className="text-gray-500 text-sm leading-relaxed">
+                        {t('subtitle')}
+                    </p>
+                </div>
+
+                {/* Video Section */}
+                <div className="video-container shadow-xl bg-gray-900 rounded-[1.5rem]">
+                    <video 
+                        controls 
+                        className="absolute top-0 left-0 w-full h-full rounded-[1.5rem] object-cover"
+                    >
+                        <source src="문서연-영상.mp4" type="video/mp4" />
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-gray-500 pl-2 -mt-4 mb-2">
+                    <Icons.Play size={14} className="text-red-500 fill-red-500" /> {t('video_title')}
+                </div>
+
+                {/* AI CTA Card */}
+                <div 
+                    onClick={() => setActiveTab('chat')}
+                    className="group cursor-pointer bg-gray-900 rounded-[2rem] p-7 text-white shadow-xl relative overflow-hidden transition-all hover:shadow-2xl hover:scale-[1.01]"
+                >
+                    <div className="relative z-10">
+                        <div className="bg-white/10 w-fit px-3 py-1 rounded-full text-xs font-bold mb-3 backdrop-blur">AI Counseling</div>
+                        <h3 className="text-2xl font-bold mb-3 leading-snug">Feeling worried?<br/>Chat with WithU AI</h3>
+                        <p className="text-gray-300 text-sm mb-6 max-w-[80%]">{t('ai_promo')}</p>
+                        <button className="bg-white text-gray-900 px-6 py-3 rounded-full text-sm font-bold group-hover:bg-orange-50 transition shadow-sm flex items-center gap-2">
+                            {t('start_chat')}
+                            <Icons.ChevronRight size={16} />
+                        </button>
+                    </div>
+                    <div className="absolute right-[-40px] bottom-[-50px] opacity-10 group-hover:opacity-20 transition-opacity">
+                        <Icons.MessageCircle size={220} />
+                    </div>
+                    
+                    {/* Floating bubbles animation */}
+                    <div className="absolute top-4 right-4 w-4 h-4 bg-orange-500 rounded-full animate-pulse"></div>
+                    <div className="absolute bottom-10 right-1/3 w-3 h-3 bg-pink-500 rounded-full animate-bounce-custom"></div>
+                </div>
+
+                {/* Quick Menu */}
+                <div>
+                    <div className="flex justify-between items-center mb-4">
+                        <h3 className="text-xl font-bold text-gray-800">{t('programs')}</h3>
+                        <button onClick={() => setActiveTab('programs')} className="text-sm text-orange-500 font-bold hover:underline">View All</button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-5">
+                        {PROGRAMS_DATA.slice(0, 2).map((prog) => (
+                             <button 
+                                key={prog.id}
+                                onClick={() => setActiveTab('programs')}
+                                className={`${prog.color} bg-opacity-10 p-6 rounded-3xl flex flex-col items-start gap-3 hover:bg-opacity-20 transition border border-transparent hover:border-gray-100`}
+                             >
+                                 <div className={`p-3 rounded-2xl bg-white shadow-sm text-3xl`}>{prog.icon}</div>
+                                 <span className="font-bold text-base text-gray-800 text-left leading-tight">{prog.title[lang] || prog.title.en}</span>
+                             </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* WK CARE Banner */}
+                <div className="bg-white border border-gray-100 rounded-3xl p-5 flex items-center gap-5 shadow-sm">
+                    <div className="bg-orange-50 p-3 rounded-full shadow-sm text-orange-500">
+                         <Icons.Star size={24} fill="currentColor" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-base text-gray-800">{t('wk_care')}</h4>
+                        <p className="text-sm text-gray-500">{t('wk_care_desc')}</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // ... (ChatScreen, ProgramScreen, MapScreen, ProfileScreen - keep same logic as before)
+    // Placeholder for brevity, include full code in final output
+    function ChatScreen({ t, lang, setActiveTab }) {
+        const [messages, setMessages] = React.useState([
+            { role: 'bot', text: t('chat_intro') }
+        ]);
+        const [input, setInput] = React.useState('');
+        const [isTyping, setIsTyping] = React.useState(false);
+        const messagesEndRef = React.useRef(null);
+
+        const scrollToBottom = () => {
+            messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        };
+
+        React.useEffect(scrollToBottom, [messages, isTyping]);
+
+        const handleSend = () => {
+            if (!input.trim()) return;
+
+            const userMsg = { role: 'user', text: input };
+            setMessages(prev => [...prev, userMsg]);
+            setInput('');
+            setIsTyping(true);
+
+            setTimeout(() => {
+                let botResponse = { role: 'bot', text: "I understand. Let me find a program for you." };
+                let recommended = null;
+
+                const lowerInput = userMsg.text.toLowerCase();
+                
+                if (lowerInput.includes('lone') || lowerInput.includes('friend') || lowerInput.includes('miss') || lowerInput.includes('외로') || lowerInput.includes('친구') || lowerInput.includes('healing')) {
+                    recommended = PROGRAMS_DATA.find(p => p.id === 'group');
+                    botResponse.text = lang === 'ko' 
+                        ? "외로움이나 힐링이 필요하신가요? 친구들과 함께하는 '집단 심리 프로그램'을 통해 타로, 미술 등 다양한 체험을 해보세요." 
+                        : "Need some healing or company? Try our 'Group Counseling' with Tarot and Art therapy sessions.";
+                } else if (lowerInput.includes('stress') || lowerInput.includes('sad') || lowerInput.includes('depres') || lowerInput.includes('힘들') || lowerInput.includes('우울')) {
+                    recommended = PROGRAMS_DATA.find(p => p.id === 'individual');
+                    botResponse.text = lang === 'ko'
+                        ? "많이 힘드신 것 같아요. 전문 상담사와 1:1로 깊은 이야기를 나눌 수 있는 '개인 상담'을 추천합니다."
+                        : "You seem stressed. I recommend 'Individual Counseling' for a private 1:1 session with an expert.";
+                } else if (lowerInput.includes('rest') || lowerInput.includes('tired') || lowerInput.includes('sleep') || lowerInput.includes('쉬고') || lowerInput.includes('피곤')) {
+                    recommended = PROGRAMS_DATA.find(p => p.id === 'relaxation');
+                    botResponse.text = lang === 'ko'
+                        ? "지치고 피곤할 땐 휴식이 최고죠. 조용히 쉴 수 있는 '심리 안정실'을 이용해보세요."
+                        : "Feeling tired? You can take a break, meditate, or listen to music in our 'Relaxation Room'.";
+                } else {
+                    recommended = PROGRAMS_DATA.find(p => p.id === 'test');
+                    botResponse.text = lang === 'ko'
+                        ? "자신에 대해 더 알고 싶으신가요? MBTI나 적성검사 같은 '심리 검사'를 받아보세요."
+                        : "Want to know more about yourself? Try our standardized 'Psychological Tests' like MBTI.";
+                }
+
+                const recommendationMsg = {
+                    role: 'bot',
+                    isRecommendation: true,
+                    program: recommended
+                };
+
+                setMessages(prev => [...prev, botResponse, recommendationMsg]);
+                setIsTyping(false);
+            }, 1500);
+        };
+
+        return (
+            <div className="flex flex-col h-full bg-gray-50">
+                <div className="flex-1 p-5 space-y-5 overflow-y-auto pb-24 scrollbar-hide">
+                    <div className="text-center text-xs text-gray-400 my-4">Today</div>
+                    {messages.map((msg, idx) => (
+                        <div key={idx} className={`flex w-full ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                            {msg.role === 'bot' && !msg.isRecommendation && (
+                                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-orange-500 to-pink-500 flex items-center justify-center mr-3 text-white text-xs shadow-md shrink-0">W</div>
+                            )}
+                            
+                            {msg.isRecommendation ? (
+                                <div className="ml-12 max-w-[90%] animate-fade-in">
+                                     <div className="bg-white rounded-2xl p-5 shadow-md border border-orange-100">
+                                        <div className="flex items-center gap-2 mb-3">
+                                           <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
+                                           <p className="text-xs font-bold text-orange-500 uppercase tracking-wide">{t('rec_title')}</p>
+                                        </div>
+                                        <div className="flex items-start gap-4 mb-4">
+                                            <div className={`p-3 rounded-2xl ${msg.program.color} bg-opacity-20 shrink-0`}>
+                                                <span className="text-3xl">{msg.program.icon}</span>
+                                            </div>
+                                            <div>
+                                                <h4 className="font-bold text-gray-800 text-base mb-1">{msg.program.title[lang] || msg.program.title.en}</h4>
+                                                <p className="text-sm text-gray-500 leading-snug">{msg.program.desc[lang] || msg.program.desc.en}</p>
+                                            </div>
+                                        </div>
+                                        <button 
+                                            onClick={() => setActiveTab('programs')}
+                                            className="w-full bg-gray-900 text-white text-sm py-3.5 rounded-xl font-bold hover:bg-gray-800 transition flex items-center justify-center gap-2"
+                                        >
+                                            {t('book_now')}
+                                            <Icons.ChevronRight size={14} />
+                                        </button>
+                                     </div>
+                                </div>
+                            ) : (
+                                <div className={`max-w-[75%] p-4 rounded-2xl text-sm shadow-sm leading-relaxed ${msg.role === 'user' ? 'bg-orange-500 text-white rounded-tr-none' : 'bg-white text-gray-700 rounded-tl-none'}`}>
+                                    {msg.text}
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                    {isTyping && (
+                        <div className="flex items-center gap-1 ml-12">
+                            <span className="w-2 h-2 bg-gray-300 rounded-full animate-bounce-custom"></span>
+                            <span className="w-2 h-2 bg-gray-300 rounded-full animate-bounce-custom" style={{animationDelay: '0.1s'}}></span>
+                            <span className="w-2 h-2 bg-gray-300 rounded-full animate-bounce-custom" style={{animationDelay: '0.2s'}}></span>
+                        </div>
+                    )}
+                    <div ref={messagesEndRef} />
+                </div>
+
+                {/* Input Area */}
+                <div className="p-5 bg-white border-t border-gray-100 absolute bottom-0 w-full mb-20 shadow-lg z-10">
+                    <div className="flex gap-3">
+                        <input 
+                            type="text" 
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                            placeholder={t('chat_placeholder')}
+                            className="flex-1 bg-gray-100 border-0 rounded-full px-6 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 transition"
+                        />
+                        <button 
+                            onClick={handleSend}
+                            disabled={!input.trim()}
+                            className={`p-3.5 rounded-full transition shadow-md ${input.trim() ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-gray-200 text-gray-400'}`}
+                        >
+                            <Icons.Send size={20} />
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    function ProgramScreen({ t, lang, onBook }) {
+        const [selectedProgram, setSelectedProgram] = React.useState(null);
+        const [isProcessing, setIsProcessing] = React.useState(false);
+        const [date, setDate] = React.useState('');
+        const [time, setTime] = React.useState('');
+
+        const handleBookingConfirm = () => {
+            if (!date || !time) return;
+            setIsProcessing(true);
+            setTimeout(() => {
+                onBook(selectedProgram, date, time);
+                setIsProcessing(false);
+                setSelectedProgram(null);
+                setDate('');
+                setTime('');
+            }, 1500);
+        };
+
+        return (
+            <div className="p-8 space-y-6 animate-slide-up">
+                <div className="flex justify-between items-end">
+                    <h2 className="text-3xl font-bold text-gray-800">{t('programs')}</h2>
+                    <span className="text-sm text-gray-400 font-medium">{PROGRAMS_DATA.length} Services</span>
+                </div>
+
+                <div className="space-y-5">
+                    {PROGRAMS_DATA.map((prog) => (
+                        <div key={prog.id} className="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+                            <div className="flex justify-between items-start mb-4">
+                                <div className={`p-4 rounded-2xl ${prog.color} bg-opacity-10`}>
+                                    <span className="text-3xl">{prog.icon}</span>
+                                </div>
+                                <button 
+                                    onClick={() => setSelectedProgram(prog)}
+                                    className="text-white text-xs font-bold px-5 py-2.5 rounded-full bg-gray-900 hover:bg-orange-500 transition shadow-sm"
+                                >
+                                    {t('book_now')}
+                                </button>
+                            </div>
+                            <h3 className="font-bold text-xl text-gray-800 mb-2">{prog.title[lang] || prog.title.en}</h3>
+                            <p className="text-sm text-gray-500 mb-5 leading-relaxed">{prog.desc[lang] || prog.desc.en}</p>
+                            <div className="flex flex-wrap gap-2">
+                                {prog.tags.map(tag => (
+                                    <span key={tag} className="text-[11px] font-medium bg-gray-50 text-gray-500 px-3 py-1.5 rounded-lg border border-gray-100">#{tag}</span>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Booking Modal */}
+                {selectedProgram && (
+                    <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4">
+                        <div className="bg-white w-full max-w-sm sm:rounded-[2rem] rounded-t-[2rem] p-8 relative animate-slide-up shadow-2xl">
+                            <button 
+                                onClick={() => {setSelectedProgram(null); setDate(''); setTime('');}}
+                                className="absolute top-5 right-5 p-2 bg-gray-100 rounded-full text-gray-500 hover:bg-gray-200"
+                            >
+                                <Icons.X size={20} />
+                            </button>
+                            
+                            <h3 className="text-2xl font-bold mb-8 text-gray-800">{t('booking')}</h3>
+                            
+                            <div className="space-y-6">
+                                <div className="flex items-center gap-5 p-5 bg-orange-50 border border-orange-100 rounded-2xl">
+                                    <span className="text-4xl">{selectedProgram.icon}</span>
+                                    <div>
+                                        <p className="font-bold text-lg text-gray-800">{selectedProgram.title[lang] || selectedProgram.title.en}</p>
+                                        <p className="text-sm text-orange-600 font-medium">Wonkwang WithU Center</p>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label className="text-xs font-bold text-gray-400 mb-3 block uppercase tracking-wider">{t('select_date')}</label>
+                                    <input 
+                                        type="date" 
+                                        value={date}
+                                        onChange={(e) => setDate(e.target.value)}
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm focus:outline-none focus:border-orange-500" 
+                                    />
+                                </div>
+                                
+                                <div>
+                                    <label className="text-xs font-bold text-gray-400 mb-3 block uppercase tracking-wider">{t('select_time')}</label>
+                                    <div className="grid grid-cols-3 gap-3">
+                                        {['10:00', '14:00', '16:00'].map(tSlot => (
+                                            <button 
+                                                key={tSlot} 
+                                                onClick={() => setTime(tSlot)}
+                                                className={`border rounded-xl py-3 text-sm font-medium transition ${time === tSlot ? 'bg-orange-500 text-white border-orange-500' : 'border-gray-200 text-gray-600 hover:border-orange-500 hover:text-orange-500 hover:bg-orange-50'}`}
+                                            >
+                                                {tSlot}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <button 
+                                    onClick={handleBookingConfirm}
+                                    disabled={isProcessing || !date || !time}
+                                    className={`w-full text-white font-bold py-4 rounded-xl mt-4 transition shadow-lg flex justify-center items-center gap-2 ${isProcessing || !date || !time ? 'bg-gray-300 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
+                                >
+                                    {isProcessing ? (
+                                        <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                    ) : (
+                                        'Confirm Booking'
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    function MapScreen({ t, lang }) {
+        const [showQR, setShowQR] = React.useState(false);
+        // Using the placeholder URL as I don't have access to the specific uploaded image bytes in this context
+        const qrImage = "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=WonkwangUniversity"; 
+
+        return (
+            <div className="bg-white min-h-full pb-10 relative flex flex-col h-full">
+                <div className="p-8 pb-6 shrink-0">
+                    <h2 className="text-3xl font-bold text-gray-800 mb-4">{t('location_title')}</h2>
+                    <div className="space-y-3 text-gray-600 text-sm">
+                        {/* ... address info ... */}
+                    </div>
+                </div>
+                
+                {/* Full-size Map Container with Pin */}
+                <div className="flex-1 relative mx-6 mb-6 rounded-[2.5rem] overflow-hidden border border-gray-200 shadow-lg group bg-gray-100">
+                    <img 
+                        src="https://www.wku.ac.kr/wp-content/themes/wku/images/sub/campus_map_img.jpg" 
+                        alt="Campus Map" 
+                        className="w-full h-full object-cover object-center"
+                    />
+                    
+                    {/* Pin at specific location (Student Support Bldg approx position) */}
+                    <div className="absolute top-[40%] left-[35%] transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+                        <div className="pin-ring"></div>
+                        <div className="w-4 h-4 bg-red-600 rounded-full pin-dot z-10 shadow-lg border-2 border-white"></div>
+                        <div className="mt-1 bg-white/90 px-2 py-1 rounded-lg text-[10px] font-bold text-gray-800 shadow-md backdrop-blur-sm whitespace-nowrap">
+                            Student Support Bldg.
+                        </div>
+                    </div>
+
+                    {/* Interactive Elements Overlay (Floating at bottom) */}
+                    <div className="absolute bottom-4 left-4 right-4">
+                        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-white/50 flex flex-col gap-3">
+                             <div className="flex items-center gap-3">
+                                 <div className="bg-orange-100 p-3 rounded-full text-orange-600 shrink-0">
+                                     <Icons.MapPin size={20} />
+                                 </div>
+                                 <div>
+                                     <h4 className="font-bold text-gray-800 text-sm">Student Support Bldg.</h4>
+                                     <p className="text-xs text-gray-500">2nd Floor, Counseling Center</p>
+                                 </div>
+                             </div>
+                             
+                             <div className="grid grid-cols-2 gap-2 text-xs text-gray-600 mt-1 pt-2 border-t border-gray-100">
+                                <div className="flex items-center gap-1.5">
+                                    <Icons.Clock size={14} className="text-orange-500"/> {t('office_hours')}
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <Icons.Phone size={14} className="text-orange-500"/> 063-850-5659
+                                </div>
+                             </div>
+
+                             <button 
+                                onClick={() => window.open('https://maps.app.goo.gl/Wap57nmu5qSb6S5NA', '_blank')}
+                                className="w-full bg-blue-600 text-white text-sm font-bold py-3 rounded-xl hover:bg-blue-700 transition shadow-lg flex items-center justify-center gap-2 mt-1"
+                             >
+                                <Icons.ExternalLink size={16}/>
+                                Open Google Maps
+                             </button>
+                        </div>
+                    </div>
+                    
+                    {/* QR Button */}
+                    <button 
+                        onClick={() => setShowQR(true)}
+                        className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm p-2.5 rounded-xl shadow-lg text-gray-700 font-bold text-[10px] flex flex-col items-center gap-1 hover:bg-white transition transform hover:scale-105"
+                    >
+                        <div className="w-6 h-6 border-2 border-gray-800 rounded flex items-center justify-center bg-white">
+                            <div className="w-3 h-3 bg-gray-800"></div>
+                        </div>
+                        Scan QR
+                    </button>
+                </div>
+
+                {/* QR Modal */}
+                {showQR && (
+                    <div className="absolute inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-6 animate-fade-in">
+                        <div className="bg-white p-8 rounded-[2rem] shadow-2xl max-w-sm w-full relative text-center">
+                            <button 
+                                onClick={() => setShowQR(false)}
+                                className="absolute top-4 right-4 p-2 bg-gray-100 rounded-full text-gray-500 hover:bg-gray-200"
+                            >
+                                <Icons.X size={20} />
+                            </button>
+                            <h3 className="text-xl font-bold text-gray-800 mb-2">Scan Location QR</h3>
+                            <p className="text-sm text-gray-500 mb-6">Find us easily with our interactive map.</p>
+                            <div className="bg-white p-2 rounded-xl border-2 border-gray-100 inline-block">
+                                <img src={qrImage} alt="QR Code" className="w-48 h-48 object-contain" />
+                            </div>
+                            <button 
+                                onClick={() => setShowQR(false)}
+                                className="mt-6 w-full bg-gray-900 text-white font-bold py-3 rounded-xl hover:bg-gray-800 transition"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    function ProfileScreen({ t, lang, appointments, onRate }) {
+        return (
+            <div className="p-8 space-y-8 animate-fade-in">
+                 <div className="flex items-center gap-6 pb-6 border-b border-gray-100">
+                     <div className="w-24 h-24 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center text-5xl shadow-inner border-4 border-white">
+                        🧑‍🎓
+                     </div>
+                     <div>
+                         <div className="bg-orange-100 text-orange-600 text-[11px] font-bold px-3 py-1 rounded-full w-fit mb-2">International Student</div>
+                         <h2 className="text-2xl font-bold text-gray-800">Student</h2>
+                         <p className="text-sm text-gray-500 font-medium mt-1">Computer Science • 20211234</p>
+                     </div>
+                 </div>
+
+                 <div className="grid grid-cols-2 gap-5">
+                     <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center gap-2">
+                         <div className="p-3 bg-orange-50 text-orange-500 rounded-xl mb-1"><Icons.Calendar size={20} /></div>
+                         <p className="text-3xl font-bold text-gray-800">{appointments.length}</p>
+                         <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Bookings</p>
+                     </div>
+                     <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center gap-2">
+                         <div className="p-3 bg-blue-50 text-blue-500 rounded-xl mb-1"><Icons.Star size={20} /></div>
+                         <p className="text-3xl font-bold text-gray-800">{appointments.filter(a => a.rating > 0).length}</p>
+                         <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Reviews</p>
+                     </div>
+                 </div>
+
+                 <div>
+                     <div className="flex justify-between items-center mb-5">
+                        <h3 className="font-bold text-xl text-gray-800">{t('my_appointments')}</h3>
+                        <button className="text-gray-400 hover:text-gray-600"><Icons.Bell size={20}/></button>
+                     </div>
+                     
+                     {appointments.length === 0 ? (
+                         <div className="text-center py-16 bg-gray-50 rounded-[2rem] border border-dashed border-gray-200">
+                             <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-300">
+                                <Icons.Calendar size={24} />
+                             </div>
+                             <p className="text-base text-gray-400 font-medium">{t('no_appointments')}</p>
+                             <button className="mt-4 text-sm text-orange-500 font-bold hover:underline">Book a session</button>
+                         </div>
+                     ) : (
+                         <div className="space-y-4">
+                             {appointments.map(apt => (
+                                 <div key={apt.id} className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex flex-col gap-4 animate-slide-up">
+                                     <div className="flex justify-between items-start">
+                                         <div className="flex gap-5">
+                                             <div className={`w-14 h-14 rounded-2xl ${apt.program.color} bg-opacity-20 flex items-center justify-center text-2xl`}>
+                                                 {apt.program.icon}
+                                             </div>
+                                             <div>
+                                                 <h4 className="font-bold text-gray-800 text-base">{apt.program.title[lang] || apt.program.title.en}</h4>
+                                                 <div className="flex items-center gap-2 text-sm text-gray-500 mt-1 font-medium">
+                                                     <Icons.Clock size={14} />
+                                                     <span>{apt.date} • {apt.time}</span>
+                                                 </div>
+                                             </div>
+                                         </div>
+                                         <span className="text-[10px] font-bold bg-green-50 text-green-600 px-3 py-1 rounded-full border border-green-100">
+                                             {apt.status}
+                                         </span>
+                                     </div>
+                                     <div className="border-t border-gray-50 pt-4 flex justify-between items-center">
+                                        <p className="text-xs text-gray-400 font-medium">{t('review_prompt')}</p>
+                                        <div className="flex gap-1">
+                                          {[1,2,3,4,5].map(s => (
+                                            <button 
+                                                key={s} 
+                                                onClick={() => onRate(apt.id, s)}
+                                                className="transition-transform hover:scale-110 focus:outline-none"
+                                            >
+                                                <Icons.Star 
+                                                    size={16} 
+                                                    className={`transition ${s <= apt.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200 hover:text-yellow-400'}`} 
+                                                />
+                                            </button>
+                                          ))}
+                                        </div>
+                                     </div>
+                                 </div>
+                             ))}
+                         </div>
+                     )}
+                 </div>
+            </div>
+        );
+    }
+
+    function App() {
+        const [activeTab, setActiveTab] = React.useState('home');
+        const [lang, setLang] = React.useState('en');
+        const [appointments, setAppointments] = React.useState([]);
+        const [showLanguageModal, setShowLanguageModal] = React.useState(false);
+        const [notification, setNotification] = React.useState(null);
+
+        const t = (key) => TRANSLATIONS[lang] && TRANSLATIONS[lang][key] ? TRANSLATIONS[lang][key] : (TRANSLATIONS['en'][key] || key);
+
+        const handleBook = (program, date, time) => {
+            const newAppt = {
+                id: Date.now(),
+                program,
+                date,
+                time,
+                status: 'Confirmed',
+                rating: 0 // Initial rating is 0
+            };
+            setAppointments([newAppt, ...appointments]);
+            
+            setNotification({
+                title: t('notification_title'),
+                body: t('notification_body')
+            });
+            setTimeout(() => setNotification(null), 3000);
+        };
+
+        const handleRate = (id, rating) => {
+            setAppointments(appointments.map(apt => 
+                apt.id === id ? { ...apt, rating } : apt
+            ));
+        };
+
+        const renderContent = () => {
+            switch (activeTab) {
+                case 'home':
+                    return <HomeScreen lang={lang} t={t} setActiveTab={setActiveTab} />;
+                case 'chat':
+                    return <ChatScreen lang={lang} t={t} setActiveTab={setActiveTab} />;
+                case 'programs':
+                    return <ProgramScreen lang={lang} t={t} onBook={handleBook} />;
+                case 'map':
+                    return <MapScreen lang={lang} t={t} />;
+                case 'tips':
+                    return <KoreanTipsScreen t={t} />;
+                case 'profile':
+                    return <ProfileScreen lang={lang} t={t} appointments={appointments} onRate={handleRate} />;
+                default:
+                    return <HomeScreen lang={lang} t={t} setActiveTab={setActiveTab} />;
+            }
+        };
+
+        return (
+            <div className="w-full max-w-2xl bg-white shadow-2xl h-[1000px] max-h-[95vh] flex flex-col relative overflow-hidden rounded-none sm:rounded-[3rem] border-0 sm:border-8 border-gray-900 ring-4 ring-gray-900/5">
+                {/* Notch */}
+                <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-40 h-7 bg-gray-900 rounded-b-2xl z-50 hidden sm:block"></div>
+
+                {/* Header */}
+                <header className="px-8 py-5 bg-white sticky top-0 z-20 flex justify-between items-center shadow-sm pt-10 sm:pt-8">
+                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('home')}>
+                        <div className="w-9 h-9 bg-gradient-to-tr from-orange-500 to-pink-500 rounded-xl flex items-center justify-center text-white font-bold shadow-md text-lg">W</div>
+                        <h1 className="text-2xl font-bold text-gray-800 tracking-tight">WithU</h1>
+                    </div>
+                    <button 
+                        onClick={() => setShowLanguageModal(!showLanguageModal)}
+                        className="flex items-center gap-2 text-xs font-bold bg-gray-100 px-4 py-2 rounded-full hover:bg-gray-200 transition border border-gray-200"
+                    >
+                        <Icons.Globe size={16} />
+                        <span className="uppercase tracking-wide">{lang}</span>
+                    </button>
+                </header>
+
+                {/* Notification */}
+                {notification && (
+                    <div className="absolute top-24 left-6 right-6 bg-gray-900/90 backdrop-blur text-white p-5 rounded-2xl shadow-xl z-50 animate-slide-up flex gap-4 items-center">
+                        <div className="bg-green-500 p-2.5 rounded-full">
+                            <Icons.CheckCircle size={20} />
+                        </div>
+                        <div>
+                            <h4 className="font-bold text-base">{notification.title}</h4>
+                            <p className="text-sm text-gray-300">{notification.body}</p>
+                        </div>
+                    </div>
+                )}
+
+                {/* Lang Modal */}
+                {showLanguageModal && (
+                    <div className="absolute top-20 right-6 bg-white shadow-2xl rounded-2xl border border-gray-100 p-2 z-50 w-52 animate-fade-in max-h-96 overflow-y-auto">
+                        <div className="text-xs font-bold text-gray-400 px-4 py-3 uppercase tracking-wider">Select Language</div>
+                        {LANGUAGES.map((l) => (
+                            <button
+                                key={l.code}
+                                onClick={() => {
+                                    setLang(l.code);
+                                    setShowLanguageModal(false);
+                                }}
+                                className={`w-full text-left px-4 py-3.5 rounded-xl text-sm flex items-center gap-3 transition ${lang === l.code ? 'bg-orange-50 text-orange-600 font-bold' : 'text-gray-600 hover:bg-gray-50'}`}
+                            >
+                                <span className="text-xl">{l.flag}</span>
+                                {l.label}
+                                {lang === l.code && <Icons.CheckCircle size={16} className="ml-auto" />}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
+                {/* Main Content */}
+                <main className="flex-1 overflow-y-auto pb-28 scrollbar-hide">
+                    {renderContent()}
+                </main>
+
+                {/* Bottom Nav */}
+                <nav className="absolute bottom-0 w-full bg-white/95 backdrop-blur border-t border-gray-100 py-3 px-4 flex justify-between items-center pb-8 z-20">
+                    <NavButton active={activeTab === 'home'} onClick={() => setActiveTab('home')} icon={<Icons.Home size={26} />} label={t('tab_home')} />
+                    <NavButton active={activeTab === 'programs'} onClick={() => setActiveTab('programs')} icon={<Icons.Calendar size={26} />} label={t('tab_prog')} />
+                    <div className="relative -top-8">
+                        <button 
+                            onClick={() => setActiveTab('chat')}
+                            className={`w-16 h-16 rounded-full flex items-center justify-center shadow-xl transition-transform hover:scale-105 border-4 border-gray-50 ${activeTab === 'chat' ? 'bg-gray-900 text-white' : 'bg-gradient-to-r from-orange-500 to-pink-500 text-white'}`}
+                        >
+                            <Icons.MessageCircle size={30} />
+                        </button>
+                    </div>
+                    <NavButton active={activeTab === 'tips'} onClick={() => setActiveTab('tips')} icon={<Icons.Book size={26} />} label={t('tab_tips')} />
+                    <NavButton active={activeTab === 'map'} onClick={() => setActiveTab('map')} icon={<Icons.MapPin size={26} />} label={t('tab_map')} />
+                    <NavButton active={activeTab === 'profile'} onClick={() => setActiveTab('profile')} icon={<Icons.User size={26} />} label={t('tab_my')} />
+                </nav>
+            </div>
+        );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+</script>
+</body>
+</html>
